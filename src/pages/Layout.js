@@ -1,14 +1,14 @@
-import { NavLink, Navigate, Outlet } from "react-router-dom";
+import { NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
 import styled from "styled-components";
+import AxiosApi from "../api/AxiosApi";
+import { clearAuth } from "../api/AxiosInstance";
 import MENUS from "../components/layout/menu";
-import { useTheme } from "../context/ThemeContext";
-import useAuth from "../hooks/useAuth";
 
 const Container = styled.div`
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg);
+  background-color: #f5f6f8;
 `;
 
 // 스크롤해도 위에 붙어 있는 헤더
@@ -16,8 +16,8 @@ const Header = styled.header`
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background-color: white;
+  border-bottom: 1px solid #e5e7eb;
 `;
 
 const HeaderInner = styled.div`
@@ -41,12 +41,12 @@ const HeaderInner = styled.div`
 const Logo = styled(NavLink)`
   font-size: 18px;
   font-weight: 800;
-  color: var(--text);
+  color: #111827;
   text-decoration: none;
   white-space: nowrap;
 
   span {
-    color: var(--primary);
+    color: orange;
   }
 `;
 
@@ -69,16 +69,16 @@ const MenuLink = styled(NavLink)`
   border-radius: 99px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-2);
+  color: #4b5563;
   text-decoration: none;
   white-space: nowrap;
 
   &:hover {
-    background-color: var(--surface-2);
+    background-color: #f3f4f6;
   }
   &.active {
-    color: var(--surface); /* 반전: 라이트=흰 글자/검은 배경, 다크=어두운 글자/밝은 배경 */
-    background-color: var(--text);
+    color: white;
+    background-color: #111827;
   }
 `;
 
@@ -87,7 +87,7 @@ const User = styled.div`
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: var(--text-2);
+  color: #6b7280;
   white-space: nowrap;
   margin-left: auto;
 
@@ -101,29 +101,14 @@ const User = styled.div`
 const LogoutBtn = styled.button`
   padding: 6px 12px;
   font-size: 13px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
+  color: #374151;
+  background: white;
+  border: 1px solid #d1d5db;
   border-radius: 99px;
   cursor: pointer;
 
   &:hover {
-    background-color: var(--surface-2);
-  }
-`;
-
-// [9장] 테마 전환 버튼
-const ThemeBtn = styled.button`
-  width: 34px;
-  height: 34px;
-  font-size: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--surface-2);
+    background-color: #f9fafb;
   }
 `;
 
@@ -135,17 +120,27 @@ const Footer = styled.footer`
   padding: 16px;
   text-align: center;
   font-size: 12px;
-  color: var(--text-3);
+  color: #9ca3af;
 `;
 
 const Layout = () => {
-  const { email, isLogin, logout } = useAuth(); // [9장] 로그인 정보는 커스텀 훅에서
-  const { mode, toggleTheme } = useTheme(); // [9장] 테마는 Context 에서
+  const nav = useNavigate();
+  const email = localStorage.getItem("email");
 
   // 로그인하지 않았으면 Layout 안의 화면(홈·게시판·채팅·AI)에 들어갈 수 없음
-  if (!isLogin) {
+  if (!localStorage.getItem("accessToken")) {
     return <Navigate to="/" replace />;
   }
+
+  const onLogout = async () => {
+    try {
+      await AxiosApi.memberLogout(); // 서버의 Refresh Token 삭제
+    } catch (e) {
+      console.error(e); // 서버 오류여도 화면에서는 로그아웃 처리
+    }
+    clearAuth();
+    nav("/", { replace: true });
+  };
 
   return (
     <Container>
@@ -164,14 +159,7 @@ const Layout = () => {
           </Nav>
           <User>
             <span className="email">{email}</span>
-            <ThemeBtn
-              type="button"
-              onClick={toggleTheme}
-              title={mode === "light" ? "다크 모드로" : "라이트 모드로"}
-            >
-              {mode === "light" ? "🌙" : "☀️"}
-            </ThemeBtn>
-            <LogoutBtn type="button" onClick={logout}>
+            <LogoutBtn type="button" onClick={onLogout}>
               로그아웃
             </LogoutBtn>
           </User>
